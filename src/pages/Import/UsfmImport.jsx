@@ -108,18 +108,10 @@ function UsfmImport() {
   };
 
   const handleClose = () => {
-    if (returnType === "dashboard") {
-      window.location.href = "/clients/main";
-    } else {
-      window.location.href = "/clients/content";
-    }
-  };
-
-  const handleCloseCreate = async () => {
     setUsfmImportAnchorEl(false);
     setTimeout(() => {
-      window.location.href = "/clients/content";
-    }, 500);
+      window.location = document.referrer;
+    }, 300);
   };
 
   const handleCreateLocalBook = async (localBookContent, repoPath) => {
@@ -163,7 +155,7 @@ function UsfmImport() {
             variant: "success",
           },
         );
-        handleCloseCreate();
+        handleClose();
       } else {
         enqueueSnackbar(
           `${doI18n("pages:core-contenthandler_text_translation:book_creation_error", i18nRef.current)}: ${response.status}`,

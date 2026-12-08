@@ -98,7 +98,7 @@ export default function NewTextTranslationBook() {
   const handleClose = async () => {
     setOpen(false);
     setTimeout(() => {
-      window.location.href = "/clients/content";
+      window.location = document.referrer;
     }, 500);
   };
 
