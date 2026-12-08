@@ -529,25 +529,12 @@ function PdfGenerate() {
   const handleClose = async () => {
     setAnchorEl(null);
     setOpen(false);
-    if (returnTypePage === "dashboard") {
-      await new Promise((resolve) =>
-        setTimeout(() => {
-          window.location.href = "/clients/main";
-          resolve();
-        }, 1500),
-      );
-    } else {
-      await new Promise((resolve) =>
-        setTimeout(() => {
-          window.location.href = "/clients/content";
-          resolve();
-        }, 1500),
-      );
-    }
-  };
-
-  const handleCloseColumns = () => {
-    setAnchorEl(null);
+    await new Promise((resolve) =>
+      setTimeout(() => {
+        window.location = document.referrer;
+        resolve();
+      }, 1500),
+    );
   };
 
   function columnIcon(selectedColumns) {

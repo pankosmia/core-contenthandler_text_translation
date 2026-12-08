@@ -83,6 +83,13 @@ function UsfmExport() {
       prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item],
     );
   };
+  const handleClose = async () => {
+    setOpen(false);
+    setSelectedBooks([]);
+    setTimeout(() => {
+      window.location = document.referrer;
+    }, 300);
+  };
   const handleExport = async () => {
     if (selectedBooks.length === 0) {
       setNoBooksSelected(true);
@@ -96,25 +103,7 @@ function UsfmExport() {
     for (const bookCode of selectedBooks) {
       await usfmExportOneBook(bookCode);
     }
-  };
-  const handleClose = async () => {
-    setOpen(false);
-    setSelectedBooks([]);
-    if (returnTypePage === "dashboard") {
-      await new Promise((resolve) =>
-        setTimeout(() => {
-          window.location.href = "/clients/main";
-          resolve();
-        }, 500),
-      );
-    } else {
-      await new Promise((resolve) =>
-        setTimeout(() => {
-          window.location.href = "/clients/content";
-          resolve();
-        }, 500),
-      );
-    }
+    handleClose();
   };
 
   useEffect(() => {
