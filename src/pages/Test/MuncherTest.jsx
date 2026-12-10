@@ -1,5 +1,7 @@
-import { useEffect, useContext, useState } from "react";
+import { useEffect, useContext, useState, useRef } from "react";
 import { getJson } from "pankosmia-lib/http";
+import { doI18n } from "pankosmia-lib/i18n";
+import { enqueueSnackbar } from "notistack";
 import {
   currentProjectContext,
   bcvContext,
@@ -17,6 +19,7 @@ import WrapperNav from "../../components/textTranslationMuncher/wrapperMuncher/W
 import TextTranslationNavigation from "../../components/textTranslationMuncher/muncher/Navigation/TextTranslationNavigation";
 import TextTranslationEditorMuncher from "../../components/textTranslationMuncher/muncher/Editor/TextTranslationEditorMuncher";
 import TextTranslationViewerMuncher from "../../components/textTranslationMuncher/muncher/Viewer/TextTranslationViewerMuncher";
+import SaveButton from "../../components/textTranslationMuncher/muncher/Helpers/components/SaveButton";
 
 export default function MuncherTest() {
   const { word } = useContext(wordContext);
@@ -31,6 +34,10 @@ export default function MuncherTest() {
   const [currentBurrito, setCurrentBurrito] = useState(null);
   const [flavor, setFlavor] = useState(null);
   const [currentBookCode, setCurrentBookCode] = useState("zzz");
+
+  // Save button outside the editor
+  const editorRef = useRef(null);
+  const [editorModified, setEditorModified] = useState(false);
 
   useEffect(() => {
     async function getSummary() {
@@ -59,7 +66,7 @@ export default function MuncherTest() {
     local_path: currentBurrito[0],
     ...currentBurrito[1],
   };
-  console.log(metadata);
+
   return (
     <Box
       sx={{
@@ -94,8 +101,21 @@ export default function MuncherTest() {
           }
         /> */}
       </Box>
-      <Box sx={{ paddingLeft: 2, paddingTop: 10, flexShrink: 0 }}>
+      <Box
+        sx={{
+          paddingLeft: 2,
+          paddingTop: 10,
+          flexShrink: 0,
+          display: "flex",
+          alignItems: "center",
+          gap: 1,
+        }}
+      >
         <WrapperNav flavor={["textTranslation"]} />
+        <SaveButton
+          onClick={() => editorRef.current?.save()}
+          disabled={!editorModified}
+        />
       </Box>
 
       <Box sx={{ display: "flex", width: "100%", overflowY: "scroll" }}>
@@ -115,6 +135,9 @@ export default function MuncherTest() {
         {metadata && (
           <Box sx={{ flex: 1, margin: 2 }}>
             <TextTranslationEditorMuncher
+              ref={editorRef}
+              showSaveButton={false}
+              onModifiedChange={setEditorModified}
               metadata={metadata}
               systemBcv={systemBcv}
               debugRef={debugRef}
