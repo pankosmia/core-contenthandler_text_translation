@@ -1,28 +1,18 @@
-import {
-  Alert,
-  AlertTitle,
-  Box,
-  Dialog,
-  Grid,
-  IconButton,
-  Tooltip,
-} from "@mui/material";
+import { Box, Grid, IconButton, Tooltip } from "@mui/material";
 import SaveButton from "./SaveButton";
 import PreviewText from "./PreviewText";
-import md5sum from "md5";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import LayoutIcon from "../layouts/LayoutIcon";
 import { doI18n } from "pankosmia-lib/i18n";
 import { PrintOutlined } from "@mui/icons-material";
 import TextTranslationNavigation from "../../Navigation/TextTranslationNavigation";
+
 function EditorTools({
   metadata,
-  modified,
-  setModified,
-  md5sumScriptureJson,
-  setMd5sumScriptureJson,
-  scriptureJson,
+  isModified,
+  onSave,
+  showSaveButton = true,
   currentBookCode,
   setCurrentBookCode,
   systemBcv,
@@ -32,20 +22,20 @@ function EditorTools({
   product,
   currentProjectRef,
   bcvRef,
-  showPrintAlert,
   setShowPrintAlert,
 }) {
   const [openModalPreviewText, setOpenModalPreviewText] = useState(false);
   const navigate = useNavigate();
 
   const handlePrintClick = () => {
-    if (md5sum(JSON.stringify(scriptureJson)) === md5sumScriptureJson) {
+    if (!isModified) {
       setShowPrintAlert(false);
       setOpenModalPreviewText(true);
     } else {
       setShowPrintAlert(true);
     }
   };
+
   return (
     <Box
       sx={{
@@ -66,16 +56,9 @@ function EditorTools({
         }}
       >
         <Grid sx={{ display: "flex" }} gap={1}>
-          <SaveButton
-            metadata={metadata}
-            systemBcv={systemBcv}
-            modified={modified}
-            setModified={setModified}
-            md5sumScriptureJson={md5sumScriptureJson}
-            setMd5sumScriptureJson={setMd5sumScriptureJson}
-            scriptureJson={scriptureJson}
-            i18nRef={i18nRef}
-          />
+          {showSaveButton && (
+            <SaveButton onClick={onSave} disabled={!isModified} />
+          )}
           {product && product.os !== "android" && (
             <>
               <Tooltip
@@ -121,9 +104,7 @@ function EditorTools({
             )}
           >
             <IconButton
-              disabled={
-                md5sum(JSON.stringify(scriptureJson)) !== md5sumScriptureJson
-              }
+              disabled={isModified}
               /* enables redirection based on the page */
               onClick={() =>
                 navigate({
