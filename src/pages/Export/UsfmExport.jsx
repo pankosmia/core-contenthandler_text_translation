@@ -80,12 +80,14 @@ function UsfmExport() {
       saved = result?.canceled !== true;
     } else {
       saveAs(blob, fileName);
-      enqueueSnackbar(
-        `${doI18n("pages:content:saved", i18nRef.current)} ${bookCode} ${doI18n("pages:content:to_download_folder", i18nRef.current)}`,
-        { variant: "success" },
-      );
+      if (!window.electronAPI) {
+        enqueueSnackbar(
+          `${doI18n("pages:content:saved", i18nRef.current)} ${bookCode} ${doI18n("pages:content:to_download_folder", i18nRef.current)}`,
+          { variant: "success" },
+        );
+      }
     }
-    return saved;
+    return true;
   };
 
   const handleToggle = (item) => {
@@ -112,10 +114,7 @@ function UsfmExport() {
     }
     setNoBooksSelected(false);
     for (const bookCode of selectedBooks) {
-      const saved = await usfmExportOneBook(bookCode);
-      if (!saved) {
-        break;
-      }
+      await usfmExportOneBook(bookCode);
     }
     handleClose();
   };
@@ -187,13 +186,13 @@ function UsfmExport() {
         >
           {noBooksSelected
             ? doI18n(
-              "pages:core-contenthandler_text_translation:export_as_usfm_books",
-              i18nRef.current,
-            ).replace("{document_name}", documentName)
+                "pages:core-contenthandler_text_translation:export_as_usfm_books",
+                i18nRef.current,
+              ).replace("{document_name}", documentName)
             : doI18n(
-              "pages:core-contenthandler_text_translation:export_as_usfm_books",
-              i18nRef.current,
-            ).replace("{document_name}", documentName)}
+                "pages:core-contenthandler_text_translation:export_as_usfm_books",
+                i18nRef.current,
+              ).replace("{document_name}", documentName)}
         </Typography>
         <FormGroup>
           {bookCodes
