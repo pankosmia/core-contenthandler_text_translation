@@ -3,15 +3,22 @@ import { useContext } from "react";
 import { postEmpty } from "pankosmia-lib/http";
 import { Button, Typography } from "@mui/material";
 
+const formatRange = (start, end) =>
+  end && end !== start ? `${start}-${end}` : `${start}`;
+
 export default function ButtonBcv({ bookCode, chapter, verseStart, verseEnd }) {
-  const { bcvRef } = useContext(bcvContext);
+  const { bcvRef, systemBcv } = useContext(bcvContext);
   const { debugRef } = useContext(debugContext);
+
+  // Prefer systemBcv (state, re-renders when it changes); bcvRef is the fallback
+  const bcv = systemBcv ?? bcvRef?.current;
 
   return (
     <>
       <Button
         sx={{ height: 40 }}
         variant="contained"
+        disabled={!bookCode}
         onClick={() =>
           postEmpty(
             `/api/navigation/bcv/${bookCode}/${chapter}/${verseStart}/${verseEnd}`,
@@ -19,16 +26,14 @@ export default function ButtonBcv({ bookCode, chapter, verseStart, verseEnd }) {
           )
         }
       >
-        Go to {bookCode} {chapter}:{verseStart}
-        {verseEnd !== verseStart && verseEnd && `-${verseEnd}`}
+        Go to {bookCode} {chapter}:{formatRange(verseStart, verseEnd)}
       </Button>
 
       <Typography>
-        Current BCV is : {bcvRef.current.bookCode} {bcvRef.current.chapterNum}:
-        {bcvRef.current.verseNum}
-        {bcvRef.current.verseNum !== bcvRef.current.endVerseNum &&
-          bcvRef.current.endVerseNum &&
-          `-${bcvRef.current.endVerseNum}`}{" "}
+        Current BCV is :{" "}
+        {bcv?.bookCode
+          ? `${bcv.bookCode} ${bcv.chapterNum}:${formatRange(bcv.verseNum, bcv.endVerseNum)}`
+          : "—"}
       </Typography>
     </>
   );
