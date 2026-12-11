@@ -69,14 +69,23 @@ function UsfmExport() {
     let blob = new Blob([bookUsfmResponse.text], {
       type: "text/plain;charset=utf-8",
     });
-    saveAs(blob, `${bookCode}.usfm`);
-    if (!window.electronAPI) {
+    const fileName = `${bookCode}.usfm`;
+    let saved = true;
+    if (window.electronAPI?.saveFile) {
+      const result = await window.electronAPI.saveFile({
+        fileName,
+        text: bookUsfmResponse.text,
+        mimeType: "text/plain;charset=utf-8",
+      });
+      saved = result?.canceled !== true;
+    } else {
+      saveAs(blob, fileName);
       enqueueSnackbar(
         `${doI18n("pages:content:saved", i18nRef.current)} ${bookCode} ${doI18n("pages:content:to_download_folder", i18nRef.current)}`,
         { variant: "success" },
       );
     }
-    return true;
+    return saved;
   };
 
   const handleToggle = (item) => {
@@ -103,7 +112,10 @@ function UsfmExport() {
     }
     setNoBooksSelected(false);
     for (const bookCode of selectedBooks) {
-      await usfmExportOneBook(bookCode);
+      const saved = await usfmExportOneBook(bookCode);
+      if (!saved) {
+        break;
+      }
     }
     handleClose();
   };
