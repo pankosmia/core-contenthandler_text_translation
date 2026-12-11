@@ -129,9 +129,18 @@ const TextTranslationEditorMuncher = forwardRef(
       [],
     );
 
+    const bookCodes = Array.isArray(metadata?.book_codes)
+      ? metadata.book_codes
+      : null;
+    const bcvBookCode = systemBcv?.bookCode;
+    // The bcv is global: wait for the navigation to pick a book this project has
+    const bookInProject =
+      !!bcvBookCode && (!bookCodes || bookCodes.includes(bcvBookCode));
+
     // Get whole book content
     useEffect(() => {
-      const bookKey = `${localPath}/${systemBcv.bookCode}`;
+      if (!localPath || !bookInProject) return; // spinner until a valid book
+      const bookKey = `${localPath}/${bcvBookCode}`;
       if (loadedBookRef.current !== bookKey) {
         loadedBookRef.current = bookKey;
         const doScriptureJson = async () => {
@@ -139,7 +148,7 @@ const TextTranslationEditorMuncher = forwardRef(
             setChapterJson(null);
 
             const usfmResponse = await getText(
-              `/api/burrito/ingredient/raw/${localPath}?ipath=${systemBcv.bookCode}.usfm`,
+              `/api/burrito/ingredient/raw/${localPath}?ipath=${bcvBookCode}.usfm`,
               debugRef.current,
             );
 
@@ -171,7 +180,7 @@ const TextTranslationEditorMuncher = forwardRef(
 
             loadedSourceRef.current = {
               localPath,
-              bookCode: systemBcv.bookCode,
+              bookCode: bcvBookCode,
             };
             setScriptureJson(usfmDraftJson);
 
@@ -186,8 +195,7 @@ const TextTranslationEditorMuncher = forwardRef(
 
         doScriptureJson();
       }
-    }, [debugRef, systemBcv.bookCode, localPath, sbScriptDirSet]);
-
+    }, [debugRef, bcvBookCode, localPath, sbScriptDirSet, bookInProject]);
     useEffect(() => {
       if (scriptureJson && scriptureJson.blocks.length > 0) {
         setChapterJson(filterByChapter(scriptureJson, systemBcv.chapterNum));

@@ -12,10 +12,23 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { doI18n } from "pankosmia-lib/i18n";
 
+// How long to wait for the navigation to switch to a valid book before saying "not found"
+const WAITING_GRACE_MS = 1500;
+
+const boxSx = {
+  display: "flex",
+  justifyContent: "center",
+  alignItems: "center",
+  width: "100%",
+  minHeight: "150px",
+  flexShrink: 0,
+};
+
 function TextTranslationViewerMuncher({
   metadata,
   debugRef,
   systemBcv,
+  bcvRef, // optional fallback when systemBcv isn't passed
   word,
   snippet,
   i18nRef,
@@ -24,6 +37,7 @@ function TextTranslationViewerMuncher({
   const [viewerData, setViewerData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [bookLoadError, setBookLoadError] = useState(null);
+  const [waitingTooLong, setWaitingTooLong] = useState(false);
   const [textDir, setTextDir] = useState(
     metadata?.script_direction
       ? metadata.script_direction.toLowerCase()
@@ -35,69 +49,112 @@ function TextTranslationViewerMuncher({
     : undefined;
   const sbScriptDirSet = sbScriptDir === "ltr" || sbScriptDir === "rtl";
 
+  // Prefer systemBcv (state); bcvRef is only a fallback
+  const bcv = systemBcv ?? bcvRef?.current;
+  const bookCode = bcv?.bookCode;
+  const localPath = metadata?.local_path;
+  const bookCodes = Array.isArray(metadata?.book_codes)
+    ? metadata.book_codes
+    : null;
+  // The bcv is global: it can point to a book this project doesn't have
+  const bookInProject =
+    !!bookCode && (!bookCodes || bookCodes.includes(bookCode));
+
   useEffect(() => {
+    if (!localPath || !bookInProject) {
+      // Usually transient: the navigation is about to switch to a valid book
+      setIsLoading(true);
+      setViewerData(null);
+      setBookLoadError(null);
+      setWaitingTooLong(false);
+      const timer = setTimeout(() => setWaitingTooLong(true), WAITING_GRACE_MS);
+      return () => clearTimeout(timer);
+    }
+
+    let cancelled = false;
+    setWaitingTooLong(false);
+
     const getUsfm = async () => {
       setIsLoading(true);
       setViewerData(null);
       setBookLoadError(null);
-      let usfmResponse = await getText(
-        `/api/burrito/ingredient/raw/${metadata.local_path}?ipath=${systemBcv.bookCode}.usfm`,
+      const usfmResponse = await getText(
+        `/api/burrito/ingredient/raw/${localPath}?ipath=${bookCode}.usfm`,
         debugRef.current,
       );
+      // Another book/project was requested meanwhile: ignore this answer
+      if (cancelled) return;
+
       if (usfmResponse.ok) {
-        setBookData(await usfm2draftJson(usfmResponse.text));
-        setViewerData(await usfm2viewerJson(usfmResponse.text));
-        if (!sbScriptDirSet) {
-          const dir = await TextDir(usfmResponse.text, "usfm");
-          setTextDir(dir);
-        }
+        const draft = await usfm2draftJson(usfmResponse.text);
+        const viewer = await usfm2viewerJson(usfmResponse.text);
+        const dir = !sbScriptDirSet
+          ? await TextDir(usfmResponse.text, "usfm")
+          : null;
+        if (cancelled) return;
+        setBookData(draft);
+        setViewerData(viewer);
+        if (dir) setTextDir(dir);
       } else {
         setBookLoadError(usfmResponse.status);
         console.error("usfmResponse failed");
       }
       setIsLoading(false);
     };
+
     getUsfm();
-  }, [debugRef, systemBcv.bookCode, metadata.local_path, sbScriptDirSet]);
+    return () => {
+      cancelled = true;
+    };
+  }, [debugRef, bookCode, localPath, sbScriptDirSet, bookInProject]);
 
   const chapterData = viewerData
-    ? filterByChapter(viewerData, systemBcv.chapterNum)
+    ? filterByChapter(viewerData, bcv?.chapterNum)
     : { blocks: [] };
+
+  // Still no valid book after the grace period: this project really doesn't have it
+  if (!bookInProject && waitingTooLong) {
+    return (
+      <Box sx={boxSx}>
+        <Typography>
+          {doI18n(
+            "pages:core-contenthandler_text_translation:book_not_found",
+            i18nRef.current,
+          )}
+        </Typography>
+      </Box>
+    );
+  }
 
   if (isLoading) {
     return (
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          width: "100%",
-          minHeight: "150px",
-          flexShrink: 0,
-        }}
-      >
+      <Box sx={boxSx}>
         <CircularProgress size={40} />
       </Box>
     );
   }
   if (bookLoadError !== null) {
     return (
-      <Typography>
-        {doI18n(
-          "pages:core-contenthandler_text_translation:book_not_found",
-          i18nRef.current,
-        )}
-      </Typography>
+      <Box sx={boxSx}>
+        <Typography>
+          {doI18n(
+            "pages:core-contenthandler_text_translation:book_not_found",
+            i18nRef.current,
+          )}
+        </Typography>
+      </Box>
     );
   }
   if (chapterData.blocks.length === 0) {
     return (
-      <Typography>
-        {doI18n(
-          "pages:core-contenthandler_text_translation:book_not_found_verse",
-          i18nRef.current,
-        )}
-      </Typography>
+      <Box sx={boxSx}>
+        <Typography>
+          {doI18n(
+            "pages:core-contenthandler_text_translation:book_not_found_verse",
+            i18nRef.current,
+          )}
+        </Typography>
+      </Box>
     );
   }
 
@@ -106,7 +163,7 @@ function TextTranslationViewerMuncher({
     <ViewableBible
       chapterJson={chapterData}
       dir={!sbScriptDirSet ? textDir : undefined}
-      systemBcv={systemBcv}
+      systemBcv={systemBcv ?? bcv}
       word={word}
       snippet={snippet}
     />
