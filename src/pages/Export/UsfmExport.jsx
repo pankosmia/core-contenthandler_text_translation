@@ -70,10 +70,12 @@ function UsfmExport() {
       type: "text/plain;charset=utf-8",
     });
     saveAs(blob, `${bookCode}.usfm`);
-    enqueueSnackbar(
-      `${doI18n("pages:content:saved", i18nRef.current)} ${bookCode} ${doI18n("pages:content:to_download_folder", i18nRef.current)}`,
-      { variant: "success" },
-    );
+    if (!window.electronAPI) {
+      enqueueSnackbar(
+        `${doI18n("pages:content:saved", i18nRef.current)} ${bookCode} ${doI18n("pages:content:to_download_folder", i18nRef.current)}`,
+        { variant: "success" },
+      );
+    }
     return true;
   };
 
@@ -173,13 +175,13 @@ function UsfmExport() {
         >
           {noBooksSelected
             ? doI18n(
-                "pages:core-contenthandler_text_translation:export_as_usfm_books",
-                i18nRef.current,
-              ).replace("{document_name}", documentName)
+              "pages:core-contenthandler_text_translation:export_as_usfm_books",
+              i18nRef.current,
+            ).replace("{document_name}", documentName)
             : doI18n(
-                "pages:core-contenthandler_text_translation:export_as_usfm_books",
-                i18nRef.current,
-              ).replace("{document_name}", documentName)}
+              "pages:core-contenthandler_text_translation:export_as_usfm_books",
+              i18nRef.current,
+            ).replace("{document_name}", documentName)}
         </Typography>
         <FormGroup>
           {bookCodes
