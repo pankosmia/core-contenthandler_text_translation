@@ -69,23 +69,12 @@ function UsfmExport() {
     let blob = new Blob([bookUsfmResponse.text], {
       type: "text/plain;charset=utf-8",
     });
-    const fileName = `${bookCode}.usfm`;
-    let saved = true;
-    if (window.electronAPI?.saveFile) {
-      const result = await window.electronAPI.saveFile({
-        fileName,
-        text: bookUsfmResponse.text,
-        mimeType: "text/plain;charset=utf-8",
-      });
-      saved = result?.canceled !== true;
-    } else {
-      saveAs(blob, fileName);
-      if (!window.electronAPI) {
-        enqueueSnackbar(
-          `${doI18n("pages:content:saved", i18nRef.current)} ${bookCode} ${doI18n("pages:content:to_download_folder", i18nRef.current)}`,
-          { variant: "success" },
-        );
-      }
+    saveAs(blob, `${bookCode}.usfm`);
+    if (!window.electronAPI) {
+      enqueueSnackbar(
+        `${doI18n("pages:content:saved", i18nRef.current)} ${bookCode} ${doI18n("pages:content:to_download_folder", i18nRef.current)}`,
+        { variant: "success" },
+      );
     }
     return true;
   };
