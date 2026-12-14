@@ -2,8 +2,6 @@ import KeyboardArrowLeftIcon from "@mui/icons-material/KeyboardArrowLeft";
 import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
 import { Box, IconButton, MenuItem, TextField } from "@mui/material";
 import { ButtonGroup } from "@mui/material";
-import { useEffect, useState } from "react";
-import { getJson } from "pankosmia-lib/http";
 
 function ChapterPickerNavigation({
   repoMetadata,
@@ -14,56 +12,30 @@ function ChapterPickerNavigation({
   debugRef,
   currentProjectRef,
 }) {
-  const [scriptDirection, setScriptDirection] = useState([]);
-  const currentPosition = chapterNumbers.indexOf(systemBcv.chapterNum);
-  const [currentBook, setCurrentBook] = useState(bcvRef.current.bookCode);
+  // Prefer systemBcv (state); bcvRef is only a fallback
+  const bcv = systemBcv ?? bcvRef?.current;
+  const currentBook = bcv?.bookCode;
 
-  useEffect(() => {
-    setCurrentBook(bcvRef.current.bookCode);
-  }, [bcvRef.current.bookCode]);
-  const projectScriptDirection = async () => {
-    const summariesResponse = await getJson(
-      `/api/burrito/metadata/summary/${repoMetadata.local_path}`,
-    );
-    if (summariesResponse.ok) {
-      const data = summariesResponse.json;
-      setScriptDirection(data?.script_direction ?? undefined);
-    } else {
-      console.error(" Erreur lors de la récupération des données.");
-    }
-  };
+  // USFM chapters may be strings ("3") and the bcv a number (3): compare as strings
+  const chapters = chapterNumbers.map(String);
+  const currentChapter = bcv?.chapterNum != null ? String(bcv.chapterNum) : "";
+  const currentPosition = chapters.indexOf(currentChapter);
 
-  useEffect(() => {
-    projectScriptDirection().then();
-  }, []);
+  // Already in the metadata: no need to fetch it again
+  const isRtl = repoMetadata?.script_direction?.toLowerCase() === "rtl";
+  const PrevIcon = isRtl ? KeyboardArrowRightIcon : KeyboardArrowLeftIcon;
+  const NextIcon = isRtl ? KeyboardArrowLeftIcon : KeyboardArrowRightIcon;
 
-  // changer de page -1
-  const previousChapter = () => {
-    if (currentPosition > 0) {
-      findFirstVerse(
-        chapterNumbers[currentPosition - 1],
-        currentProjectRef.current,
-        debugRef.current,
-        currentBook,
-      );
-    }
-  };
-
-  // changer de page +1
-  const nextChapter = () => {
-    if (currentPosition < chapterNumbers.length - 1) {
-      findFirstVerse(
-        chapterNumbers[currentPosition + 1],
-        currentProjectRef.current,
-        debugRef.current,
-        currentBook,
-      );
-    }
-  };
-
-  const handleClickMenuChapter = (i) => {
+  // Only user actions move the bcv
+  const goToChapter = (index) => {
+    if (
+      index < 0 ||
+      index >= chapterNumbers.length ||
+      index === currentPosition
+    )
+      return;
     findFirstVerse(
-      chapterNumbers[i],
+      chapterNumbers[index],
       currentProjectRef.current,
       debugRef.current,
       currentBook,
@@ -74,40 +46,26 @@ function ChapterPickerNavigation({
     <Box
       sx={{ display: "flex", justifyContent: "center", alignItems: "center" }}
     >
-      {scriptDirection === "rtl" ? (
-        <ButtonGroup>
-          <IconButton
-            disabled={currentPosition < 1}
-            onClick={() => {
-              previousChapter();
-            }}
-          >
-            <KeyboardArrowRightIcon fontSize="small" />
-          </IconButton>
-        </ButtonGroup>
-      ) : (
-        <ButtonGroup>
-          <IconButton
-            disabled={currentPosition < 1}
-            onClick={() => {
-              previousChapter();
-            }}
-          >
-            <KeyboardArrowLeftIcon fontSize="small" />
-          </IconButton>
-        </ButtonGroup>
-      )}
+      <ButtonGroup>
+        <IconButton
+          disabled={currentPosition < 1}
+          onClick={() => goToChapter(currentPosition - 1)}
+        >
+          <PrevIcon fontSize="small" />
+        </IconButton>
+      </ButtonGroup>
 
       <TextField
         label={`Ch`}
         select
         size="small"
-        value={bcvRef.current.chapterNum}
+        // "" while the bcv's chapter isn't in the list (avoids MUI's out-of-range warning)
+        value={chapters.includes(currentChapter) ? currentChapter : ""}
+        onChange={(e) => goToChapter(chapters.indexOf(e.target.value))}
       >
-        {chapterNumbers.map((chapter, index) => (
+        {chapters.map((chapter) => (
           <MenuItem
-            onClick={() => handleClickMenuChapter(index)}
-            key={index}
+            key={chapter}
             value={chapter}
             sx={{ maxHeight: "3rem", height: "2rem" }}
           >
@@ -116,29 +74,16 @@ function ChapterPickerNavigation({
         ))}
       </TextField>
 
-      {scriptDirection === "rtl" ? (
-        <ButtonGroup>
-          <IconButton
-            disabled={currentPosition >= chapterNumbers.length - 1}
-            onClick={() => {
-              nextChapter();
-            }}
-          >
-            <KeyboardArrowLeftIcon fontSize="small" />
-          </IconButton>
-        </ButtonGroup>
-      ) : (
-        <ButtonGroup>
-          <IconButton
-            disabled={currentPosition >= chapterNumbers.length - 1}
-            onClick={() => {
-              nextChapter();
-            }}
-          >
-            <KeyboardArrowRightIcon fontSize="small" />
-          </IconButton>
-        </ButtonGroup>
-      )}
+      <ButtonGroup>
+        <IconButton
+          disabled={
+            currentPosition < 0 || currentPosition >= chapterNumbers.length - 1
+          }
+          onClick={() => goToChapter(currentPosition + 1)}
+        >
+          <NextIcon fontSize="small" />
+        </IconButton>
+      </ButtonGroup>
     </Box>
   );
 }
