@@ -151,8 +151,9 @@ const TextTranslationEditorMuncher = forwardRef(
               loadedBookRef.current = null;
               return;
             }
-
+            console.log(usfmResponse.text);
             const usfmDraftJson = await usfm2draftJson(usfmResponse.text);
+            console.log(usfmDraftJson);
             if (loadedBookRef.current !== bookKey) return;
 
             if (!sbScriptDirSet) {
@@ -160,7 +161,7 @@ const TextTranslationEditorMuncher = forwardRef(
                 ...usfmResponse.text.matchAll(/^\\(?:id|rem) ([^\r\n]*)/gm),
               ].map((match) => match[1]);
               setIdRemContents(newIdRemContents);
-
+              console.log();
               const contentText = stripPrepopulated(
                 getContentText(usfmDraftJson),
                 newIdRemContents,
@@ -173,6 +174,7 @@ const TextTranslationEditorMuncher = forwardRef(
               localPath,
               bookCode: systemBcv.bookCode,
             };
+            console.log(usfmDraftJson);
             setScriptureJson(usfmDraftJson);
 
             const hash = md5sum(JSON.stringify(usfmDraftJson));

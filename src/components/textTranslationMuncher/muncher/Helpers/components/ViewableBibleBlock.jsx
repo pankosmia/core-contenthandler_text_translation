@@ -22,6 +22,8 @@ export default function ViewableBibleBlock({
   // snippet can have multiple words
   const snippetWords = systemSnippet ? systemSnippet.trim().split(/\s+/) : [];
 
+  console.log(snippetWords);
+
   const wordMatchesSnippet = (word) => {
     if (!word.source || snippetWords.length === 0) return false;
     return word.source.some((s) => snippetWords.includes(s));
@@ -34,13 +36,19 @@ export default function ViewableBibleBlock({
     return word.target.trim().toLowerCase() === target.trim().toLowerCase();
   };
 
+  const snippetWordMatches = (word) => {
+    console.log(word);
+    if (!word || snippetWords.length === 0) return false;
+    return snippetWords.includes(word.target);
+  };
+
   const renderContent = (content, allowSnippetHighlight) => {
     return content.map((word, i) => {
       const highlightBySnippet =
         allowSnippetHighlight && wordMatchesSnippet(word);
       const highlightByWord = wordMatchesSystemWord(word);
-
-      if (highlightBySnippet || highlightByWord) {
+      const highlightBySnippetToWord = snippetWordMatches(word);
+      if (highlightBySnippet || highlightByWord || highlightBySnippetToWord) {
         return (
           <mark
             key={i}
