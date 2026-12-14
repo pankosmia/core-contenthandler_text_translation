@@ -22,8 +22,6 @@ export default function ViewableBibleBlock({
   // snippet can have multiple words
   const snippetWords = systemSnippet ? systemSnippet.trim().split(/\s+/) : [];
 
-  console.log(snippetWords);
-
   const wordMatchesSnippet = (word) => {
     if (!word.source || snippetWords.length === 0) return false;
     return word.source.some((s) => snippetWords.includes(s));
@@ -37,7 +35,6 @@ export default function ViewableBibleBlock({
   };
 
   const snippetWordMatches = (word) => {
-    console.log(word);
     if (!word || snippetWords.length === 0) return false;
     return snippetWords.includes(word.target);
   };
