@@ -160,7 +160,6 @@ const TextTranslationEditorMuncher = forwardRef(
               loadedBookRef.current = null;
               return;
             }
-
             const usfmDraftJson = await usfm2draftJson(usfmResponse.text);
             if (loadedBookRef.current !== bookKey) return;
 
@@ -169,7 +168,6 @@ const TextTranslationEditorMuncher = forwardRef(
                 ...usfmResponse.text.matchAll(/^\\(?:id|rem) ([^\r\n]*)/gm),
               ].map((match) => match[1]);
               setIdRemContents(newIdRemContents);
-
               const contentText = stripPrepopulated(
                 getContentText(usfmDraftJson),
                 newIdRemContents,

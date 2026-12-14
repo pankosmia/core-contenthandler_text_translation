@@ -34,13 +34,18 @@ export default function ViewableBibleBlock({
     return word.target.trim().toLowerCase() === target.trim().toLowerCase();
   };
 
+  const snippetWordMatches = (word) => {
+    if (!word || snippetWords.length === 0) return false;
+    return snippetWords.includes(word.target);
+  };
+
   const renderContent = (content, allowSnippetHighlight) => {
     return content.map((word, i) => {
       const highlightBySnippet =
         allowSnippetHighlight && wordMatchesSnippet(word);
       const highlightByWord = wordMatchesSystemWord(word);
-
-      if (highlightBySnippet || highlightByWord) {
+      const highlightBySnippetToWord = snippetWordMatches(word);
+      if (highlightBySnippet || highlightByWord || highlightBySnippetToWord) {
         return (
           <mark
             key={i}

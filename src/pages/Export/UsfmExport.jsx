@@ -65,7 +65,6 @@ function UsfmExport() {
       );
       return false;
     }
-    console.log(bookUsfmResponse.text);
     let blob = new Blob([bookUsfmResponse.text], {
       type: "text/plain;charset=utf-8",
     });
